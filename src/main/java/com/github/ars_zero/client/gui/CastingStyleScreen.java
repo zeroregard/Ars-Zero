@@ -53,6 +53,9 @@ public class CastingStyleScreen extends BaseBook {
         "triangle_small", "Triangle"
     );
 
+    private static final int COLOR_PREVIEW_WIDTH = 76;
+    private static final int COLOR_PREVIEW_HEIGHT = 14;
+
     private CastingStyle style;
     private AbstractMultiPhaseCastDeviceScreen previousScreen;
     private int hotkeySlot;
@@ -177,7 +180,7 @@ public class CastingStyleScreen extends BaseBook {
         
         int numPerRow = 6;
         int size = ParticleColor.PRESET_COLORS.size();
-        int buttonStartY = yOffset + DocAssets.SPELLSTYLE_COLOR_PREVIEW.height() + 5;
+        int buttonStartY = yOffset + COLOR_PREVIEW_HEIGHT + 5;
         for (int i = 0; i < size; i++) {
             ParticleColor presetColor = ParticleColor.PRESET_COLORS.get(i);
             ColorPresetButton button = new ColorPresetButton(xOffset + (i % numPerRow) * 18, buttonStartY + (i / numPerRow) * 18, presetColor, (b) -> {
@@ -610,15 +613,11 @@ public class CastingStyleScreen extends BaseBook {
 
         int xOffset = rightX + 7;
         int yOffset = y + 18;
-        DocClientUtils.blit(graphics, DocAssets.SPELLSTYLE_COLOR_PREVIEW, xOffset, yOffset);
+        DocClientUtils.blit(graphics, DocAssets.SPELL_STYLE_BUTTON, xOffset, yOffset, COLOR_PREVIEW_WIDTH, COLOR_PREVIEW_HEIGHT);
         int currentColor = style.getColor();
         com.hollingsworth.arsnouveau.client.gui.Color color = new com.hollingsworth.arsnouveau.client.gui.Color(currentColor, false);
-        int previewX = xOffset + 2;
-        int previewY = yOffset + 3;
-        int previewWidth = DocAssets.SPELLSTYLE_COLOR_PREVIEW.width() - 4;
-        int previewHeight = DocAssets.SPELLSTYLE_COLOR_PREVIEW.height() - 6;
-        graphics.fill(previewX, previewY, previewX + previewWidth, previewY + previewHeight, color.getRGB());
-        graphics.fill(previewX + 1, previewY + 1, previewX + previewWidth - 1, previewY + previewHeight - 1, color.getRGB());
+        graphics.fill(xOffset + 2, yOffset + 3, xOffset - 2 + COLOR_PREVIEW_WIDTH, yOffset - 3 + COLOR_PREVIEW_HEIGHT, color.getRGB());
+        graphics.fill(xOffset + 3, yOffset + 2, xOffset - 3 + COLOR_PREVIEW_WIDTH, yOffset - 2 + COLOR_PREVIEW_HEIGHT, color.getRGB());
     }
 
     private void renderPage1(GuiGraphics graphics) {
