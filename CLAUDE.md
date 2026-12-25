@@ -13,7 +13,7 @@
 
 ## Dependencies
 
-**Runtime:** Ars Nouveau `1.21.1-5.11.1.1289`, Ars Elemental `0.7.8.4.145`, Curios `9.2.2`, TerraBlender `1.21.1-4.1.0.8`, Sauce `0.0.18.57` (JarJar'd), Nuggets `1.1.0.48`
+**Runtime:** Ars Nouveau `1.21.1-5.14.0.1474`, Ars Elemental `0.7.8.4.145`, Curios `9.2.2`, TerraBlender `1.21.1-4.1.0.8`, Sauce `0.0.18.57` (JarJar'd), Nuggets `1.1.0.48`
 
 **Dev/optional:** GeckoLib `4.8.3`, Patchouli `87-NEOFORGE`, JEI `19.21.0.247` (compile-only)
 

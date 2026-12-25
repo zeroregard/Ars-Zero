@@ -10,7 +10,6 @@ import com.hollingsworth.arsnouveau.api.registry.ParticleTimelineRegistry;
 import com.hollingsworth.arsnouveau.api.spell.AbstractSpellPart;
 import com.hollingsworth.arsnouveau.client.gui.HeaderWidget;
 import com.hollingsworth.arsnouveau.client.gui.book.BaseBook;
-import com.hollingsworth.arsnouveau.client.gui.book.PropWidgetList;
 import com.hollingsworth.arsnouveau.client.gui.buttons.GlyphButton;
 import com.hollingsworth.arsnouveau.client.gui.buttons.GuiImageButton;
 import com.hollingsworth.arsnouveau.client.gui.buttons.GuiSpellSlot;
@@ -25,12 +24,14 @@ import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 public class MultiphaseDeviceStylesScreen extends BaseBook {
@@ -55,7 +56,7 @@ public class MultiphaseDeviceStylesScreen extends BaseBook {
     GuiImageButton upButton;
     GuiImageButton downButton;
     boolean allExpanded = false;
-    PropWidgetList propWidgetList;
+    int selectedPropertyIndex = -1;
     
     int hotkeySlot;
     ItemStack staffStack;
@@ -114,8 +115,6 @@ public class MultiphaseDeviceStylesScreen extends BaseBook {
     public void init() {
         super.init();
 
-        propWidgetList = new PropWidgetList(bookLeft + LEFT_PAGE_OFFSET + 13, bookLeft + RIGHT_PAGE_OFFSET, bookTop + PAGE_TOP_OFFSET, this::onPropertySelected, this::onDependenciesChanged, propWidgetList);
-
         upButton = new GuiImageButton(bookLeft + LEFT_PAGE_OFFSET + 87, bookBottom - 30, DocAssets.BUTTON_UP, (button) -> {
             rowOffset = Math.max(rowOffset - 1, 0);
             layoutLeftPage();
@@ -156,7 +155,9 @@ public class MultiphaseDeviceStylesScreen extends BaseBook {
         
         initHotkeySlots();
 
-        PropertyButton lastClickedButton = propWidgetList.getSelectedButton();
+        PropertyButton lastClickedButton = selectedPropertyIndex >= 0 && selectedPropertyIndex < leftPageButtons.size()
+                ? leftPageButtons.get(selectedPropertyIndex)
+                : null;
         if (lastClickedButton != null) {
             lastClickedButton.onPress();
         } else {
@@ -246,6 +247,7 @@ public class MultiphaseDeviceStylesScreen extends BaseBook {
                 selectedTimeline = findTimelineFromSlot(freshCaster, newBeginPhysicalSlot);
                 LAST_SELECTED_PART = selectedTimeline;
                 rowOffset = 0;
+                selectedPropertyIndex = -1;
                 
                 timelineButton.title = Component.translatable(selectedTimeline.getSpellPart().getLocaleName());
                 timelineButton.renderStack = selectedTimeline.getSpellPart().glyphItem.getDefaultInstance();
@@ -293,7 +295,7 @@ public class MultiphaseDeviceStylesScreen extends BaseBook {
 
     public void onTimelineSelectorHit() {
         timelineButton.isSelected = true;
-        propWidgetList.resetSelected();
+        selectedPropertyIndex = -1;
         addTimelineSelectionWidgets();
     }
 
@@ -366,7 +368,6 @@ public class MultiphaseDeviceStylesScreen extends BaseBook {
         clearList(leftPageButtons);
 
         IParticleTimeline<?> timeline = timelineMap.getOrCreate(selectedTimeline);
-        propWidgetList.init(timeline.getProperties());
         leftPageButtons = buildPropertyButtonTree(timeline.getProperties(), 0);
         
         for (PropertyButton widget : leftPageButtons) {
@@ -479,6 +480,7 @@ public class MultiphaseDeviceStylesScreen extends BaseBook {
     }
 
     public void onPropertySelected(PropertyButton propertyButton) {
+        selectedPropertyIndex = propertyButton.index;
         clearRightPage();
         timelineButton.isSelected = false;
         propertyWidgetProvider = propertyButton.property.buildWidgets(bookLeft + RIGHT_PAGE_OFFSET, bookTop + PAGE_TOP_OFFSET, ONE_PAGE_WIDTH, ONE_PAGE_HEIGHT);
@@ -498,21 +500,25 @@ public class MultiphaseDeviceStylesScreen extends BaseBook {
         var timelineList = new ArrayList<>(ParticleTimelineRegistry.PARTICLE_TIMELINE_REGISTRY.entrySet());
         timelineList.sort((o1, o2) -> CreativeTabRegistry.COMPARE_SPELL_TYPE_NAME.compare(o1.getValue().getSpellPart(), o2.getValue().getSpellPart()));
         for (int i = 0; i < timelineList.size(); i++) {
-            var entry = timelineList.get(i);
-            var widget = new GlyphButton(bookLeft + RIGHT_PAGE_OFFSET + 2 + 20 * (i % 6), bookTop + 40 + 20 * (i / 6), entry.getValue().getSpellPart(), (button) -> {
-                selectedTimeline = entry.getValue();
-                rowOffset = 0;
-                LAST_SELECTED_PART = selectedTimeline;
-                AbstractSpellPart spellPart = selectedTimeline.getSpellPart();
-                timelineButton.title = Component.translatable(spellPart.getLocaleName());
-                timelineButton.renderStack = (spellPart.glyphItem.getDefaultInstance());
-                clearList(leftPageButtons);
-                propWidgetList.resetSelected();
-                initLeftSideButtons();
-            });
+            var widget = getWidget(timelineList, i);
             rightPageWidgets.add(widget);
             addRenderableWidget(widget);
         }
+    }
+
+    private GlyphButton getWidget(ArrayList<Map.Entry<ResourceKey<IParticleTimelineType<? extends IParticleTimeline<?>>>, IParticleTimelineType<? extends IParticleTimeline<?>>>> timelineList, int i) {
+        var entry = timelineList.get(i);
+        return new GlyphButton(bookLeft + RIGHT_PAGE_OFFSET + 2 + 20 * (i % 6), bookTop + 40 + 20 * (i / 6), entry.getValue().getSpellPart(), (button) -> {
+            selectedTimeline = entry.getValue();
+            rowOffset = 0;
+            LAST_SELECTED_PART = selectedTimeline;
+            AbstractSpellPart spellPart = selectedTimeline.getSpellPart();
+            timelineButton.title = Component.translatable(spellPart.getLocaleName());
+            timelineButton.renderStack = (spellPart.glyphItem.getDefaultInstance());
+            clearList(leftPageButtons);
+            selectedPropertyIndex = -1;
+            initLeftSideButtons();
+        });
     }
 
     private void clearRightPage() {
